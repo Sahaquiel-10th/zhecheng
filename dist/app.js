@@ -21,6 +21,21 @@ try { const raw = JSON.parse(localStorage.getItem('zhecheng-favorites') || '[]')
 let selectedProduct = null;
 let previousFocus = null;
 const priceHtml = p => `<span class="price"><small>¥</small>${p.priceValue}<span class="price-unit">${escapeHtml((p.price.match(/\/(.+)/)||[])[1] ? '/'+p.price.match(/\/(.+)/)[1].replace(/（.*$/,'') : '')}</span></span>`;
+function productMeta(p) {
+  return [p.material, p.spec, p.craft].filter(Boolean).slice(0, 2).join(' / ');
+}
+function specifications(p) {
+  const rows = [
+    ['产品规格', p.spec],
+    ['产品材质', p.material],
+    ['制作工艺', p.craft],
+    ['产品品牌', p.brand],
+    ['旧版条码', p.barcodes.join('\n')]
+  ];
+  return rows.filter(([, value]) => value).map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`
+  ).join('');
+}
 function syncUrl() {
   const url = new URL(location.href);
   [['category',state.category==='全部好物'?'':state.category],['q',state.query],['sort',state.sort==='original'?'':state.sort],['saved',state.savedOnly?'1':'']].forEach(([key,value]) => value ? url.searchParams.set(key,value) : url.searchParams.delete(key));
@@ -29,11 +44,11 @@ function syncUrl() {
 function render() {
   $('categories').innerHTML = categoryOrder.map(c => `<button class="category" aria-pressed="${state.category===c}" data-category="${c}">${c}<span>${c==='全部好物'?products.length:products.filter(p=>p.category===c).length}</span></button>`).join('');
   const tokens = state.query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-  let visible = products.filter(p => (state.category==='全部好物'||p.category===state.category) && (!state.savedOnly||saved.has(p.id)) && tokens.every(token => [p.name,p.brand,p.spec,p.material,p.category,...p.barcodes].join(' ').toLocaleLowerCase().includes(token)));
+  let visible = products.filter(p => (state.category==='全部好物'||p.category===state.category) && (!state.savedOnly||saved.has(p.id)) && tokens.every(token => [p.name,p.shortName,p.alias,p.brand,p.spec,p.material,p.craft,p.category,...p.barcodes].join(' ').toLocaleLowerCase().includes(token)));
   if (state.sort!=='original') visible.sort((a,b)=>(a.priceValue-b.priceValue)*(state.sort==='price-up'?1:-1)||a.id-b.id);
   $('result-count').innerHTML = `<span class="result-label${state.savedOnly?' filter-active':''}">${escapeHtml(state.savedOnly?'我的收藏':state.category)}</span><span class="result-total">共 <b>${visible.length}</b> 件好物</span>`;
   $('products').classList.toggle('list',state.view==='list');
-  $('products').innerHTML = visible.map((p,i) => `<article class="product"><a class="product-link" href="#product-${p.id}" aria-label="查看${escapeHtml(p.name)}详情"><div class="product-image"><img src="${p.images[0].thumb}" alt="${escapeHtml(p.name)}" width="640" height="640" loading="${i<4?'eager':'lazy'}" decoding="async">${p.images.length>1?`<span class="image-count">${p.images.length} 张图片</span>`:''}</div><div class="product-body"><p class="product-category">${p.category}</p><h2>${escapeHtml(p.shortName)}</h2><p class="product-meta">${escapeHtml(p.material)} / ${escapeHtml(p.spec)}</p><div class="product-bottom">${priceHtml(p)}<span class="detail-hint">查看详情 ${icon('arrow')}</span></div></div></a><button class="favorite" data-save="${p.id}" aria-label="${saved.has(p.id)?'取消收藏':'收藏'}${escapeHtml(p.shortName)}" aria-pressed="${saved.has(p.id)}">${icon('heart')}</button></article>`).join('');
+  $('products').innerHTML = visible.map((p,i) => `<article class="product"><a class="product-link" href="#product-${p.id}" aria-label="查看${escapeHtml(p.shortName)}详情"><div class="product-image"><img src="${p.images[0].thumb}" alt="${escapeHtml(p.shortName)}" width="640" height="640" loading="${i<4?'eager':'lazy'}" decoding="async">${p.images.length>1?`<span class="image-count">${p.images.length} 张图片</span>`:''}</div><div class="product-body"><p class="product-category">${p.category}</p><h2>${escapeHtml(p.shortName)}</h2><p class="product-meta">${escapeHtml(productMeta(p))}</p><div class="product-bottom">${priceHtml(p)}<span class="detail-hint">查看详情 ${icon('arrow')}</span></div></div></a><button class="favorite" data-save="${p.id}" aria-label="${saved.has(p.id)?'取消收藏':'收藏'}${escapeHtml(p.shortName)}" aria-pressed="${saved.has(p.id)}">${icon('heart')}</button></article>`).join('');
   $('empty').hidden = visible.length>0;
   $('saved-count').textContent = saved.size;
   $('saved-top').setAttribute('aria-pressed',state.savedOnly);
@@ -57,14 +72,15 @@ function updateDetailSave() {
 function setImage(index) {
   const im = selectedProduct.images[index];
   $('main-photo').src=im.full;
-  $('main-photo').alt=`${selectedProduct.name}，第 ${index+1} 张图片`;
+  $('main-photo').alt=`${selectedProduct.shortName}，第 ${index+1} 张图片`;
   $('original').href=im.full;
   document.querySelectorAll('[data-photo]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.photo)===index));
 }
 function openDetail(p) {
   if (!$('detail').open) previousFocus=document.activeElement;
   selectedProduct=p;
-  $('detail-content').innerHTML=`<div class="detail-layout"><div class="gallery"><img class="main-photo" id="main-photo" src="${p.images[0].full}" alt="${escapeHtml(p.name)}，第 1 张图片"><div class="gallery-tools"><div class="thumbnails" role="group" aria-label="产品图片">${p.images.map((im,i)=>`<button class="thumbnail" data-photo="${i}" aria-label="查看第 ${i+1} 张图片" aria-pressed="${i===0}"><img src="${im.thumb}" alt=""></button>`).join('')}</div><a class="original" id="original" href="${p.images[0].full}" target="_blank" rel="noopener">查看原图 ↗</a></div></div><div class="detail-info"><p class="detail-kicker">${p.category} / ${escapeHtml(p.brand)}</p><h2 id="detail-title">${escapeHtml(p.shortName)}</h2><p class="full-name">${escapeHtml(p.name)}</p><div class="detail-price"><small>¥</small> ${p.priceValue}</div><p class="source-price">清单标价：${escapeHtml(p.price)}</p><dl class="specifications"><div><dt>产品规格</dt><dd>${escapeHtml(p.spec)}</dd></div><div><dt>材质 / 工艺</dt><dd>${escapeHtml(p.material)}</dd></div><div><dt>产品品牌</dt><dd>${escapeHtml(p.brand)}</dd></div><div><dt>产品条码</dt><dd>${p.barcodes.map(escapeHtml).join('\n')}</dd></div></dl><button class="detail-save" id="detail-save"></button></div></div>`;
+  $('detail').scrollTop=0;
+  $('detail-content').innerHTML=`<div class="detail-layout"><div class="gallery"><img class="main-photo" id="main-photo" src="${p.images[0].full}" alt="${escapeHtml(p.shortName)}，第 1 张图片"><div class="gallery-tools"><div class="thumbnails" role="group" aria-label="产品图片">${p.images.map((im,i)=>`<button class="thumbnail" data-photo="${i}" aria-label="查看第 ${i+1} 张图片" aria-pressed="${i===0}"><img src="${im.thumb}" alt=""></button>`).join('')}</div><a class="original" id="original" href="${p.images[0].full}" target="_blank" rel="noopener">查看原图 ↗</a></div></div><div class="detail-info"><p class="detail-kicker">${p.category} / ${escapeHtml(p.brand)}</p><h2 id="detail-title">${escapeHtml(p.shortName)}</h2><p class="full-name">${escapeHtml(p.name)}</p><div class="detail-price"><small>¥</small> ${p.priceValue}</div><p class="source-price">清单标价：${escapeHtml(p.price)}</p><dl class="specifications">${specifications(p)}</dl><button class="detail-save" id="detail-save"></button></div></div>`;
   updateDetailSave();
   if (!$('detail').open) { $('detail').showModal(); document.body.classList.add('modal-open'); $('close-detail').focus({preventScroll:true}); }
 }

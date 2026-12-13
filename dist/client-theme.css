@@ -250,3 +250,16 @@ footer { border-color: #a4c4df91; color: #496782; }
   .categories { gap: 18px; }
   .category { font-size: 12px; }
 }
+
+/* Fit portrait as well as landscape shots inside the card's aspect ratio. */
+.product-image { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.product-image img, .main-photo { mix-blend-mode: normal; }
+/* The calendar and scarf galleries include up to five photos. */
+.gallery, .detail-info, .list .product-body { min-width: 0; }
+.thumbnails { flex-wrap: wrap; min-width: 0; }
+.original { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 600px) {
+  .gallery-tools { flex-wrap: wrap; gap: 4px 10px; }
+  .original { margin-left: auto; }
+  .thumbnails { gap: 6px; }
+}

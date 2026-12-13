@@ -1,26 +1,38 @@
 # 浙城文创展示
 
-首版产品目录，目标域名 `zhecheng.aiarrival.cn`。纯静态 HTML/CSS/JS，无服务端进程、数据库和第三方字体或图片依赖。
+浙城有礼文创清单，线上域名 `zhecheng.aiarrival.cn`。纯静态 HTML/CSS/JS，无服务端进程、数据库和第三方字体或图片依赖。
 
 ## 文件
 
 - `dist/`：可发布网页。
-- `catalog-draft/`：独立设计工作副本。
+- `catalog-draft/` 为本地提取和校对目录。
+- `scripts/extract_pdf_photos.py` 和 `scripts/extract_pdf_catalog.py` 用于复现 2026 年 12 月 11 日版图片和产品资料。
 - `backups/placeholder-20261029/`：原始占位页备份。
-- `scripts/extract_catalog.py`：读取源表 Sheet1，按 WPS DISPIMG ID 解析图片，生成产品数据及 WebP 图片。不会改动源表。
+- `scripts/extract_catalog.py` 仅供回查首版 Excel，读取源表 Sheet1，按 WPS DISPIMG ID 解析图片，生成产品数据及 WebP 图片。不会改动源表。
 - `deploy/zhecheng.aiarrival.cn.http.conf`：独立 HTTP 站点配置草稿，需核对服务器配置加载方式后安装。
 
 ## 内容
 
-源文件《城院文创-实时更新.xlsx》，39 件产品、49 个图片引用；产品名称、品牌、规格、工艺、价格和各款条码均保留。分类为网页导航整理，价格数值用于排序，详情保留原表标价文字。原表没有额外的长篇产品介绍，页面未补写产品卖点。原始表格及本地备份不上传到仓库。
+2026 年 12 月 11 日版《浙城有礼文创清单》共 55 页，网页按原顺序展示 52 件商品和 115 张图片。保留 34 个原有商品 ID，新增 ID 40–57。旧版 ID 7、16、17、23、33 不再列出，也不分配给新品。收藏保存在访问者自己的浏览器中。
 
-此版本是导入表格的静态快照，不会随源表自动更新。更新表格后需重新提取并发布。收藏只保存在访问者当前浏览器，不涉及账户或服务器数据。
+- 第 8、13 页同名的「浙里城光」在卡片上用黄铜书签和木质夜灯区分。详情保留清单原名。
+- 第 15 页咖啡杯沿用两种容量各自的详情链接和价格。第 31 页为羊年台历内页，第 49、50 页为日历本内页，均归入对应商品图库。第 31 页图下被遮住的明信片标价不作为商品数据。
+- 未列出的规格、材质或工艺不补写。PDF 没有条码，原表中匹配到的条码标注为旧版，仅用于检索。
+- 网站为静态快照。原始 PDF、表格和本地备份不上传到仓库。
 
-## 本地预览
+## 本地预览与复现
 
-在项目目录运行 `python3 -m http.server 8765 --bind 127.0.0.1 --directory dist`，访问 `http://127.0.0.1:8765/`。
+运行 `python3 -m http.server 8765 --bind 127.0.0.1 --directory dist`，访问 `http://127.0.0.1:8765/`。
 
-提取更新的源表：`python3 scripts/extract_catalog.py "/path/to/城院文创-实时更新.xlsx"`（需要 Pillow）。输出到独立的 `catalog-draft/`，核对后再将更新的数据和图片同步到 `dist/`；提取脚本不会覆盖页面设计文件。
+使用装有 PyMuPDF 和 Pillow 的 Python 环境，在仓库根目录执行以下命令。输出只写入校对目录。确认后同步 `products.js` 和对应 WebP 到 `dist/`。
+
+```bash
+python3 scripts/extract_pdf_photos.py "$PDF" catalog-draft
+python3 scripts/extract_pdf_catalog.py "$PDF" catalog-draft
+python3 -m unittest discover -s tests -v
+```
+
+`PDF` 为 12 月 11 日版源文件的路径。脚本校验原件摘要，依赖该版的图片对象、版面及页码。后续换版时需按实物核对 ID、分类、内页及图片取景，勿直接按页序重排 ID。
 
 ## 部署边界
 
