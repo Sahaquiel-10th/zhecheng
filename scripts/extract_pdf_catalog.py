@@ -76,7 +76,7 @@ def build(doc, photos, prior):
             item["category"] = CATEGORY[page]
             # No barcodes were supplied in the PDF. Keep only explicitly
             # labelled historical references from the matching workbook rows.
-            item["barcodes"] = prior.get(product_id, [])
+            item["barcodes"] = prior.get(product_id, {}).get("barcodes", [])
             item["images"] = images
             if page == 15:
                 item["shortName"] += f"（{sizes[index]}）"
@@ -84,6 +84,12 @@ def build(doc, photos, prior):
             if page == 8:
                 item["alias"] = "四季芳华 廿四节气书签 二十四节气书签"
             products.append(item)
+            # These two workbook entries are intentionally outside the PDF.
+            # Share the newly generated gallery, not the single card's price or size.
+            if product_id == 22:
+                products.append(dict(prior[23], images=item["images"]))
+            elif product_id == 32:
+                products.append(prior[33])
     return products
 
 
@@ -95,13 +101,13 @@ def main():
     if sha256(args.pdf.read_bytes()).hexdigest() != SOURCE_SHA256:
         parser.error("Review page mapping and product IDs before importing a different PDF.")
     old = (ROOT / "dist/products.js").read_text(encoding="utf-8")
-    prior = {p["id"]: p["barcodes"] for p in json.loads(old[len(JS_PREFIX):].rstrip(";\n"))}
+    prior = {p["id"]: p for p in json.loads(old[len(JS_PREFIX):].rstrip(";\n"))}
     photos = json.loads((args.output / "images.json").read_text())
     with pymupdf.open(args.pdf) as doc:
         products = build(doc, photos, prior)
     content = JS_PREFIX + json.dumps(products, ensure_ascii=False, indent=2) + ";\n"
     (args.output / "products.js").write_text(content, encoding="utf-8")
-    print(f"{len(products)} products, {sum(len(p['images']) for p in products)} photos")
+    print(f"{len(products)} products, {sum(len(p['images']) for p in products)} image references")
 
 
 if __name__ == "__main__":

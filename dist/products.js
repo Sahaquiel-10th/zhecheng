@@ -266,6 +266,36 @@ window.PRODUCTS = [
     ]
   },
   {
+    "id": 23,
+    "sourcePage": null,
+    "name": "浙城文创·印象明信片（套装）",
+    "shortName": "印象明信片（套装）",
+    "brand": "浙城有礼",
+    "material": "白卡纸",
+    "craft": "印刷",
+    "spec": "15×10.5cm",
+    "price": "20元/套",
+    "priceValue": 20,
+    "category": "纸笔书香",
+    "barcodes": [
+      "6979917240288"
+    ],
+    "images": [
+      {
+        "full": "assets/catalog-1211-p11-1.webp",
+        "thumb": "assets/catalog-1211-p11-1-thumb.webp"
+      },
+      {
+        "full": "assets/catalog-1211-p11-2.webp",
+        "thumb": "assets/catalog-1211-p11-2-thumb.webp"
+      },
+      {
+        "full": "assets/catalog-1211-p11-3.webp",
+        "thumb": "assets/catalog-1211-p11-3-thumb.webp"
+      }
+    ]
+  },
+  {
     "id": 18,
     "sourcePage": 12,
     "name": "浙城文创·印象磁吸书签",
@@ -733,6 +763,28 @@ window.PRODUCTS = [
       {
         "full": "assets/catalog-1211-p28-2.webp",
         "thumb": "assets/catalog-1211-p28-2-thumb.webp"
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "sourcePage": null,
+    "name": "浙城文创·中秋礼盒（茶叶、月饼）",
+    "shortName": "中秋礼盒（茶叶、月饼）",
+    "brand": "浙城有礼",
+    "material": "木质礼盒",
+    "craft": "烫金",
+    "spec": "13.5×44.6×13cm",
+    "price": "199元",
+    "priceValue": 199,
+    "category": "节令礼遇",
+    "barcodes": [
+      "6979917240387"
+    ],
+    "images": [
+      {
+        "full": "assets/image42.webp",
+        "thumb": "assets/image42-thumb.webp"
       }
     ]
   },
